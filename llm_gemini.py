@@ -22,24 +22,34 @@ class QuotaError(UserError):
     """Free-tier limit hit; the message is shown to the user."""
 
 
+def quota_message(daily: bool) -> str:
+    if daily:
+        reset = usage_counter.next_reset_local()
+        return (f"Bot đã dùng hết lượt hỏi miễn phí hôm nay. Lượt mới có lại lúc {reset:%H:%M} ngày {reset:%d/%m}.\n"
+                "Tài liệu bạn đã gửi vẫn được lưu, đến lúc đó cứ hỏi tiếp nhé.")
+    return "Bot đang nhận quá nhiều câu hỏi cùng lúc. Bạn đợi khoảng 1 phút rồi hỏi lại nhé."
+
+
 def _generate(system: str, contents, max_tokens: int = 8000) -> str:
     cfg = types.GenerateContentConfig(system_instruction=system, max_output_tokens=max_tokens)
-    last_error = None
+    last_error, quota_errors = None, []
     for model in config.GEMINI_MODELS:
         try:
             response = client.models.generate_content(model=model, contents=contents, config=cfg)
             break
         except errors.ClientError as e:
-            if e.code == 429:
-                raise QuotaError("Bot đang hết lượt miễn phí của Gemini (giới hạn theo phút/ngày). "
-                                 "Bạn đợi khoảng 1 phút rồi hỏi lại nhé.") from e
-            if e.code != 404:  # 404: model retired or not open to this key -> try the next one
+            if e.code == 429:  # free-tier limit; each model has its own quota, so try the next one
+                quota_errors.append(e)
+            elif e.code != 404:  # 404: model retired or not open to this key -> try the next one
                 raise
             last_error = e
         except errors.ServerError as e:  # 503 overloaded, 504 deadline -> try the next one
             last_error = e
         log.warning("gemini %s failed (%s), trying next model", model, last_error)
     else:
+        if quota_errors and len(quota_errors) == len(config.GEMINI_MODELS):
+            daily = all("PerDay" in str(e) for e in quota_errors)
+            raise QuotaError(quota_message(daily)) from quota_errors[-1]
         raise UserError("AI đang quá tải, bạn hỏi lại sau ít phút nhé.") from last_error
     usage = response.usage_metadata
     if usage:

@@ -195,3 +195,49 @@ def test_token_report(env, monkeypatch):
     assert "Còn khoảng 998 câu hỏi" in text
     assert "Token đã dùng: 15.300, trung bình 7.650/câu" in text
     assert "Zalo tháng" in text and "3/3.000 tin (0%)" in text
+
+
+def _quota_error(quota_id):
+    from google.genai import errors
+
+    return errors.ClientError(429, {"error": {"code": 429, "status": "RESOURCE_EXHAUSTED", "message": "Quota exceeded",
+                                              "details": [{"violations": [{"quotaId": quota_id}]}]}})
+
+
+@pytest.mark.parametrize("quota_id, expected", [
+    ("GenerateRequestsPerDayPerProjectPerModel-FreeTier", "hết lượt hỏi miễn phí hôm nay"),
+    ("GenerateRequestsPerMinutePerProjectPerModel-FreeTier", "đợi khoảng 1 phút"),
+])
+def test_gemini_quota_messages(monkeypatch, quota_id, expected):
+    import llm_gemini
+    from user_error import UserError
+
+    tried = []
+
+    def fake_generate(model, contents, config):
+        tried.append(model)
+        raise _quota_error(quota_id)
+
+    monkeypatch.setattr(llm_gemini.client.models, "generate_content", fake_generate)
+    with pytest.raises(UserError) as exc:
+        llm_gemini.answer("hỏi", [("doc", "nội dung")], [])
+    assert expected in str(exc.value)
+    assert tried == config.GEMINI_MODELS  # every model was tried before giving up
+
+
+def test_gemini_falls_back_when_first_model_quota_is_used(monkeypatch):
+    import llm_gemini
+
+    class Resp:
+        text = "trả lời từ model dự phòng"
+        usage_metadata = None
+        candidates = []
+
+    def fake_generate(model, contents, config):
+        if model == config_models[0]:
+            raise _quota_error("GenerateRequestsPerDayPerProjectPerModel-FreeTier")
+        return Resp()
+
+    config_models = config.GEMINI_MODELS
+    monkeypatch.setattr(llm_gemini.client.models, "generate_content", fake_generate)
+    assert llm_gemini.answer("hỏi", [("doc", "nội dung")], []) == "trả lời từ model dự phòng"

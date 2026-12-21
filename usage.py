@@ -42,6 +42,12 @@ def _fmt(n: int) -> str:
     return f"{n:,}".replace(",", ".")
 
 
+def next_reset_local(now: float | None = None) -> datetime:
+    """When the Gemini daily quota resets (midnight Pacific), in Vietnam time."""
+    day_start = datetime.fromtimestamp(now or time.time(), PACIFIC).replace(hour=0, minute=0, second=0, microsecond=0)
+    return (day_start + timedelta(days=1)).astimezone(LOCAL)
+
+
 def report(now: float | None = None) -> str:
     store = _get_store()
     now = now or time.time()
