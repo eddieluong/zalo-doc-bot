@@ -1,7 +1,7 @@
 """Counts AI calls/tokens and Zalo messages, and formats the /token report.
 
 Google has no API for remaining free-tier quota, so the bot counts what it used itself and compares
-it with the limits you copy from AI Studio into .env (GEMINI_RPM / GEMINI_TPM / GEMINI_RPD).
+it with the daily request limit you copy from AI Studio into .env (GEMINI_RPD).
 """
 import logging
 import time
