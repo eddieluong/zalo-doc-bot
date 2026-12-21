@@ -12,7 +12,8 @@ from prompts import OCR_SYSTEM, SYSTEM, TRANSCRIBE, format_documents
 log = logging.getLogger(__name__)
 if not (os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY")):
     raise SystemExit("Thiếu GEMINI_API_KEY trong .env (lấy miễn phí tại https://aistudio.google.com/apikey)")
-client = genai.Client()  # reads GEMINI_API_KEY (or GOOGLE_API_KEY)
+# Reads GEMINI_API_KEY (or GOOGLE_API_KEY). Timeout in ms, so a network problem fails instead of hanging.
+client = genai.Client(http_options=types.HttpOptions(timeout=180_000))
 
 
 class QuotaError(UserError):
