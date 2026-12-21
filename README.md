@@ -13,7 +13,7 @@ Chatbot Zalo: gửi tài liệu vào (file, ảnh, link, đoạn văn), rồi h�
 | Đoạn văn dài (≥ 1000 ký tự) hoặc `/them <nội dung>` | Lưu thành tài liệu |
 | Câu hỏi bình thường | Trả lời dựa trên tài liệu, có ghi nguồn, nhớ 6 lượt hỏi đáp gần nhất để hỏi tiếp |
 
-Lệnh: `/ds` (danh sách), `/xoa <số>`, `/xoahet ok`, `/quen` (quên lịch sử hỏi đáp), `/token` (lượt/token AI đã dùng
+Lệnh: `/ds` (danh sách), `/xoa <số>`, `/xoahet ok`, `/quen` (quên lịch sử hỏi đáp), `/usage` (lượt/token AI đã dùng
 và ước tính còn lại theo hạn mức điền trong `.env`; Google không có API trả về số còn lại), `/help`.
 
 Cách trả lời: khi tổng tài liệu của cuộc chat ≤ 200.000 ký tự, bot gửi **toàn bộ** tài liệu cho AI (chính xác nhất). Lớn hơn thì tìm các đoạn liên quan nhất (SQLite FTS5, gõ không dấu

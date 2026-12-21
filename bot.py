@@ -40,7 +40,7 @@ Lệnh:
 /xoa <số> - xóa 1 tài liệu (số lấy từ /ds)
 /xoahet - xóa toàn bộ tài liệu của cuộc trò chuyện này
 /quen - quên lịch sử hỏi đáp (vẫn giữ tài liệu)
-/token - lượt và token AI đã dùng, ước tính phần còn lại
+/usage - đã dùng bao nhiêu % lượt AI hôm nay, giờ reset
 /help - hướng dẫn"""
 
 URL_ONLY = re.compile(r"^\s*(https?://\S+)\s*$")
@@ -143,7 +143,7 @@ class DocBot:
             else:
                 n = self.store.delete_all(chat_id)
                 self.send(chat_id, f"Đã xóa {n} tài liệu và lịch sử hỏi đáp.")
-        elif cmd in ("/token", "/quota", "/hanmuc"):
+        elif cmd in ("/usage", "/token", "/quota", "/hanmuc"):
             self.send(chat_id, usage.report())
         elif cmd in ("/quen", "/forget"):
             self.store.clear_history(chat_id)

@@ -189,7 +189,7 @@ def test_token_report(env, monkeypatch):
     usage.record_ai("gemini-test", 8000, 200)
     usage.record_ai("gemini-test", 7000, 100)
     usage.record_zalo(3)
-    b.handle(text_update("A", "/token"))
+    b.handle(text_update("A", "/usage"))
     text = sent[-1][1]
     assert "Hôm nay đã dùng 2/1.000 lượt (0%)" in text
     assert "Còn khoảng 998 câu hỏi" in text
