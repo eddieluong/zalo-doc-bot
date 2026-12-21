@@ -191,6 +191,7 @@ def test_token_report(env, monkeypatch):
     usage.record_zalo(3)
     b.handle(text_update("A", "/token"))
     text = sent[-1][1]
-    assert "2 lượt gọi, 15.000 token vào, 300 token ra" in text
-    assert "còn ~998 / 1.000" in text
-    assert "bot đã gửi 3 / 3.000 tin" in text
+    assert "Hôm nay đã dùng 2/1.000 lượt (0%)" in text
+    assert "Còn khoảng 998 câu hỏi" in text
+    assert "Token đã dùng: 15.300, trung bình 7.650/câu" in text
+    assert "Zalo tháng" in text and "3/3.000 tin (0%)" in text
