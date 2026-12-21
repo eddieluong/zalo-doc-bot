@@ -8,12 +8,13 @@ import httpx
 
 import config
 import llm
+from user_error import UserError
 
 UA = {"User-Agent": "Mozilla/5.0 (zalo-doc-bot)"}
 TEXT_EXT = {".txt", ".md", ".csv", ".tsv", ".json", ".log", ".html", ".htm", ".xml"}
 
 
-class IngestError(Exception):
+class IngestError(UserError):
     """Message is shown to the user as-is."""
 
 

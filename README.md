@@ -1,38 +1,38 @@
 # Zalo Doc Bot
 
 Chatbot Zalo: gửi tài liệu vào (file, ảnh, link, đoạn văn), rồi hỏi đáp nội dung. Bot nhớ toàn bộ tài liệu đã nạp
-(lưu SQLite), mỗi cuộc trò chuyện riêng / mỗi nhóm có thư viện riêng. Dùng Zalo Bot Platform + Claude API.
+(lưu SQLite), mỗi cuộc trò chuyện riêng / mỗi nhóm có thư viện riêng. Dùng Zalo Bot Platform + Google Gemini (gói miễn phí); có thể đổi sang Claude API (trả phí).
 
 ## Bot làm được gì
 
 | Gửi vào Zalo | Bot làm gì |
 |---|---|
-| File PDF, DOCX, XLSX, TXT/MD/CSV | Lấy chữ, lưu thành tài liệu. PDF scan (không có lớp chữ) thì Claude đọc ảnh trang |
-| Ảnh chụp trang tài liệu | Claude đọc chữ trong ảnh, lưu lại. Caption kết thúc bằng `?` thì trả lời luôn |
+| File PDF, DOCX, XLSX, TXT/MD/CSV | Lấy chữ, lưu thành tài liệu. PDF scan (không có lớp chữ) thì AI đọc ảnh trang |
+| Ảnh chụp trang tài liệu | AI đọc chữ trong ảnh, lưu lại. Caption kết thúc bằng `?` thì trả lời luôn |
 | Link web / link PDF / Google Docs công khai | Tải về, lấy nội dung chính |
 | Đoạn văn dài (≥ 1000 ký tự) hoặc `/them <nội dung>` | Lưu thành tài liệu |
 | Câu hỏi bình thường | Trả lời dựa trên tài liệu, có ghi nguồn, nhớ 6 lượt hỏi đáp gần nhất để hỏi tiếp |
 
 Lệnh: `/ds` (danh sách), `/xoa <số>`, `/xoahet ok`, `/quen` (quên lịch sử hỏi đáp), `/help`.
 
-Cách trả lời: khi tổng tài liệu của cuộc chat ≤ 200.000 ký tự, bot gửi **toàn bộ** tài liệu cho Claude (chính xác nhất,
-có prompt cache nên các câu hỏi sau rẻ ~10 lần). Lớn hơn thì tìm các đoạn liên quan nhất (SQLite FTS5, gõ không dấu
-vẫn tìm được) rồi mới hỏi Claude.
+Cách trả lời: khi tổng tài liệu của cuộc chat ≤ 200.000 ký tự, bot gửi **toàn bộ** tài liệu cho AI (chính xác nhất). Lớn hơn thì tìm các đoạn liên quan nhất (SQLite FTS5, gõ không dấu
+vẫn tìm được) rồi mới hỏi AI.
 
 ## Cài đặt
 
-1. **Tạo bot Zalo**: trên điện thoại mở Zalo, tìm "Zalo Bot Manager" (OA) → mở mini app "Zalo Bot Creator" → Tạo bot →
-   lấy **Bot Token** (dạng `123456789:abc...`). Tài liệu: https://bot.zaloplatforms.com/docs/
-2. **Lấy Claude API key** tại https://console.anthropic.com
+1. **Tạo bot Zalo**: mở Zalo, tìm OA **Zalo Bot Manager** → chọn **Tạo bot** trong menu chat (mở mini app Zalo Bot
+   Creator) → đặt tên bắt đầu bằng "Bot" (vd. `Bot Tài Liệu`) → **Tạo Bot**. Zalo nhắn **Bot Token** về tài khoản của bạn.
+   Tài liệu: https://bot.zaloplatforms.com/docs/create-bot/
+2. **Lấy Gemini API key miễn phí** tại https://aistudio.google.com/apikey (đăng nhập Google → Create API key)
 3. Cài và cấu hình:
 
 ```bash
 cd ~/Documents/Code/zalo-doc-bot
 uv venv .venv && uv pip install --python .venv/bin/python -r requirements.txt
-cp .env.example .env   # rồi điền ZALO_BOT_TOKEN và ANTHROPIC_API_KEY
+cp .env.example .env   # rồi điền ZALO_BOT_TOKEN và GEMINI_API_KEY
 ```
 
-4. **Thử trên máy trước, chưa cần Zalo** (chỉ cần ANTHROPIC_API_KEY):
+4. **Thử trên máy trước, chưa cần Zalo** (chỉ cần GEMINI_API_KEY):
 
 ```bash
 .venv/bin/python bot.py cli
@@ -73,16 +73,18 @@ nên trong nhóm hãy nạp tài liệu bằng link hoặc `@bot /them ...`. C�
 ## Chi phí
 
 - Zalo: mỗi tin bot gửi tính vào hạn mức tin nhắn/tháng của gói bot (vượt thì lỗi 429).
-- Claude: mặc định `claude-opus-5-5` ($4 / $20 mỗi 1M token vào/ra). Đổi trong `.env`:
-  `CLAUDE_MODEL=claude-sonnet-5-5` (rẻ 2 lần) hoặc `claude-haiku-5-5` (rẻ ~40 lần, phù hợp tài liệu đơn giản).
-  Có bật server-side fallback: nếu model từ chối vì lý do an toàn, API tự chạy lại bằng model dự phòng.
+- Gemini (mặc định, `gemini-flash-latest`): gói miễn phí giới hạn số lượt theo phút và theo ngày (xem trong AI Studio).
+  Hết lượt thì bot báo người dùng đợi rồi hỏi lại. Với gói miễn phí, Google có thể dùng nội dung gửi lên để cải thiện
+  sản phẩm, nên **đừng nạp tài liệu nhạy cảm** (hợp đồng, CCCD, dữ liệu khách hàng).
+- Claude (tùy chọn, trả phí): `LLM_PROVIDER=claude` + `ANTHROPIC_API_KEY` trong `.env`. Mặc định `claude-opus-5-5`
+  ($4 / $20 mỗi 1M token vào/ra), có thể đổi `CLAUDE_MODEL=claude-sonnet-5-5` hoặc `claude-haiku-5-5` cho rẻ hơn.
 
 ## Cấu trúc
 
 - `bot.py` – xử lý tin nhắn, lệnh, 3 chế độ chạy (poll / webhook / cli)
 - `ingest.py` – đọc PDF/DOCX/XLSX/ảnh/link thành chữ
 - `store.py` – SQLite: tài liệu, chỉ mục FTS5, lịch sử hỏi đáp (`data/bot.db`)
-- `llm.py` – gọi Claude (trả lời, OCR ảnh/PDF scan)
+- `llm.py` – chọn AI theo `LLM_PROVIDER`; `llm_gemini.py` / `llm_claude.py` – trả lời, đọc ảnh/PDF scan; `prompts.py` – prompt dùng chung
 - `zalo.py` – client Zalo Bot API
 - `tests/` – test offline: `.venv/bin/python -m pytest -q tests`
 

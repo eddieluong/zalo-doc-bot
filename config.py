@@ -23,12 +23,14 @@ ZALO_API_BASE = os.environ.get("ZALO_API_BASE", "https://bot-api.zaloplatforms.c
 WEBHOOK_SECRET = os.environ.get("WEBHOOK_SECRET", "")
 WEBHOOK_PORT = int(os.environ.get("WEBHOOK_PORT", "8080"))
 
+LLM_PROVIDER = os.environ.get("LLM_PROVIDER", "gemini").lower()
+GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-flash-latest")
 CLAUDE_MODEL = os.environ.get("CLAUDE_MODEL", "claude-opus-5-5")
 CLAUDE_EFFORT = os.environ.get("CLAUDE_EFFORT", "medium")
 
 DB_PATH = Path(os.environ.get("DB_PATH", ROOT / "data" / "bot.db"))
 MAX_FILE_MB = int(os.environ.get("MAX_FILE_MB", "20"))
-# Below this many characters, every document of the chat goes to Claude in full
+# Below this many characters, every document of the chat goes to the AI in full
 # (best answers, cached between questions). Above it, only the best-matching chunks.
 FULL_CONTEXT_CHARS = int(os.environ.get("FULL_CONTEXT_CHARS", "200000"))
 TOP_K_CHUNKS = int(os.environ.get("TOP_K_CHUNKS", "15"))

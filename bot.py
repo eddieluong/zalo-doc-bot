@@ -19,6 +19,7 @@ import config
 import ingest
 import llm
 from store import Store
+from user_error import UserError
 
 log = logging.getLogger("bot")
 
@@ -72,7 +73,7 @@ class DocBot:
         with self.lock_for(chat_id):
             try:
                 self._dispatch(event, msg, chat_id)
-            except ingest.IngestError as e:
+            except UserError as e:
                 self.send(chat_id, str(e))
             except Exception:
                 log.exception("failed on %s", event)
@@ -324,7 +325,7 @@ def run_cli() -> None:
                         bot.save("cli", p.stem, "image", llm.transcribe_image(data, ingest.image_media_type(data, ctype)))
                     else:
                         bot.save("cli", p.name, f"file:{p.name}", ingest.extract(data, p.name, ctype))
-                except ingest.IngestError as e:
+                except UserError as e:
                     print(f"\nBOT> {e}\n")
             continue
         bot.handle({"event_name": "message.text.received", "message": {**msg, "text": line}})
