@@ -250,7 +250,10 @@ def make_zalo_bot():
 
 def run_poll() -> None:
     zalo, bot = make_zalo_bot()
-    zalo.delete_webhook()  # getUpdates only works without a webhook
+    try:
+        zalo.delete_webhook()  # getUpdates only works without a webhook
+    except Exception as e:  # Zalo answers 400 when no webhook was ever set
+        log.info("deleteWebhook: %s (ok if no webhook was set)", e)
     pool, dedupe = ThreadPoolExecutor(config.WORKERS), Deduper()
     log.info("polling...")
     while True:
