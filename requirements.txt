@@ -1,0 +1,6 @@
+anthropic>=0.80
+httpx
+pypdf
+python-docx
+openpyxl
+beautifulsoup4

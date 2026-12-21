@@ -1,0 +1,38 @@
+"""Settings, read from the environment (and an optional .env file next to this script)."""
+import os
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent
+
+
+def _load_dotenv(path: Path) -> None:
+    if not path.exists():
+        return
+    for line in path.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, value = line.split("=", 1)
+        os.environ.setdefault(key.strip(), value.strip().strip('"').strip("'"))
+
+
+_load_dotenv(ROOT / ".env")
+
+ZALO_BOT_TOKEN = os.environ.get("ZALO_BOT_TOKEN", "")
+ZALO_API_BASE = os.environ.get("ZALO_API_BASE", "https://bot-api.zaloplatforms.com")
+WEBHOOK_SECRET = os.environ.get("WEBHOOK_SECRET", "")
+WEBHOOK_PORT = int(os.environ.get("WEBHOOK_PORT", "8080"))
+
+CLAUDE_MODEL = os.environ.get("CLAUDE_MODEL", "claude-opus-5-5")
+CLAUDE_EFFORT = os.environ.get("CLAUDE_EFFORT", "medium")
+
+DB_PATH = Path(os.environ.get("DB_PATH", ROOT / "data" / "bot.db"))
+MAX_FILE_MB = int(os.environ.get("MAX_FILE_MB", "20"))
+# Below this many characters, every document of the chat goes to Claude in full
+# (best answers, cached between questions). Above it, only the best-matching chunks.
+FULL_CONTEXT_CHARS = int(os.environ.get("FULL_CONTEXT_CHARS", "200000"))
+TOP_K_CHUNKS = int(os.environ.get("TOP_K_CHUNKS", "15"))
+HISTORY_TURNS = int(os.environ.get("HISTORY_TURNS", "6"))
+# A plain text message at least this long is stored as a document, not asked as a question.
+AUTO_DOC_CHARS = int(os.environ.get("AUTO_DOC_CHARS", "1000"))
+WORKERS = int(os.environ.get("WORKERS", "4"))
