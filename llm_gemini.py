@@ -2,6 +2,8 @@
 import logging
 import os
 
+import httpx
+
 from google import genai
 from google.genai import errors, types
 
@@ -13,7 +15,8 @@ log = logging.getLogger(__name__)
 if not (os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY")):
     raise SystemExit("Thiếu GEMINI_API_KEY trong .env (lấy miễn phí tại https://aistudio.google.com/apikey)")
 # Reads GEMINI_API_KEY (or GOOGLE_API_KEY). Timeout in ms, so a network problem fails instead of hanging.
-client = genai.Client(http_options=types.HttpOptions(timeout=180_000))
+_http = httpx.Client(transport=httpx.HTTPTransport(local_address="0.0.0.0"), timeout=180) if config.FORCE_IPV4 else None
+client = genai.Client(http_options=types.HttpOptions(timeout=180_000, httpxClient=_http))
 
 
 class QuotaError(UserError):
@@ -21,20 +24,27 @@ class QuotaError(UserError):
 
 
 def _generate(system: str, contents, max_tokens: int = 8000) -> str:
-    try:
-        response = client.models.generate_content(
-            model=config.GEMINI_MODEL,
-            contents=contents,
-            config=types.GenerateContentConfig(system_instruction=system, max_output_tokens=max_tokens),
-        )
-    except errors.ClientError as e:
-        if e.code == 429:
-            raise QuotaError("Bot đang hết lượt miễn phí của Gemini (giới hạn theo phút/ngày). "
-                             "Bạn đợi khoảng 1 phút rồi hỏi lại nhé.") from e
-        raise
+    cfg = types.GenerateContentConfig(system_instruction=system, max_output_tokens=max_tokens)
+    last_error = None
+    for model in config.GEMINI_MODELS:
+        try:
+            response = client.models.generate_content(model=model, contents=contents, config=cfg)
+            break
+        except errors.ClientError as e:
+            if e.code == 429:
+                raise QuotaError("Bot đang hết lượt miễn phí của Gemini (giới hạn theo phút/ngày). "
+                                 "Bạn đợi khoảng 1 phút rồi hỏi lại nhé.") from e
+            if e.code != 404:  # 404: model retired or not open to this key -> try the next one
+                raise
+            last_error = e
+        except errors.ServerError as e:  # 503 overloaded, 504 deadline -> try the next one
+            last_error = e
+        log.warning("gemini %s failed (%s), trying next model", model, last_error)
+    else:
+        raise UserError("AI đang quá tải, bạn hỏi lại sau ít phút nhé.") from last_error
     usage = response.usage_metadata
     if usage:
-        log.info("gemini in=%s cached=%s out=%s", usage.prompt_token_count,
+        log.info("gemini %s in=%s cached=%s out=%s", model, usage.prompt_token_count,
                  usage.cached_content_token_count, usage.candidates_token_count)
     text = (response.text or "").strip()
     if not text:

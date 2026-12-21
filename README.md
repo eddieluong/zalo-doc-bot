@@ -73,7 +73,7 @@ nên trong nhóm hãy nạp tài liệu bằng link hoặc `@bot /them ...`. C�
 ## Chi phí
 
 - Zalo: mỗi tin bot gửi tính vào hạn mức tin nhắn/tháng của gói bot (vượt thì lỗi 429).
-- Gemini (mặc định, `gemini-flash-latest`): gói miễn phí giới hạn số lượt theo phút và theo ngày (xem trong AI Studio).
+- Gemini (mặc định `gemini-3.5-flash-lite`, tự chuyển sang `gemini-3.5-flash` khi quá tải; đổi trong `GEMINI_MODELS`): gói miễn phí giới hạn số lượt theo phút và theo ngày (xem trong AI Studio).
   Hết lượt thì bot báo người dùng đợi rồi hỏi lại. Với gói miễn phí, Google có thể dùng nội dung gửi lên để cải thiện
   sản phẩm, nên **đừng nạp tài liệu nhạy cảm** (hợp đồng, CCCD, dữ liệu khách hàng).
 - Claude (tùy chọn, trả phí): `LLM_PROVIDER=claude` + `ANTHROPIC_API_KEY` trong `.env`. Mặc định `claude-opus-5-5`

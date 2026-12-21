@@ -37,4 +37,4 @@ for i, (q, expected) in enumerate(QUESTIONS, 1):
     b.handle({"event_name": "message.text.received",
               "message": {"message_id": str(i), "from": {"id": "u"}, "chat": {"id": "test"}, "text": q}})
     print(f"[{i}] HỎI: {q}\n    ĐÁP ÁN ĐÚNG: {expected}\n    BOT ({time.time() - t:.1f}s): {out[-1]}\n")
-print(f"model={config.GEMINI_MODEL} tổng {time.time() - t0:.0f}s")
+print(f"models={config.GEMINI_MODELS} tổng {time.time() - t0:.0f}s")
