@@ -7,6 +7,7 @@ from urllib.parse import unquote, urlparse
 import httpx
 
 import config
+import net
 import llm
 from user_error import UserError
 
@@ -20,7 +21,7 @@ class IngestError(UserError):
 
 def download(url: str) -> tuple[bytes, str]:
     limit = config.MAX_FILE_MB * 1024 * 1024
-    with httpx.stream("GET", url, headers=UA, follow_redirects=True, timeout=60) as r:
+    with net.client(timeout=60) as http, http.stream("GET", url, headers=UA) as r:
         r.raise_for_status()
         buf = bytearray()
         for chunk in r.iter_bytes():

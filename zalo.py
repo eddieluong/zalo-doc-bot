@@ -1,9 +1,8 @@
 """Minimal client for the Zalo Bot Platform API (https://bot.zaloplatforms.com/docs/)."""
 import logging
 
-import httpx
-
 import config
+import net
 
 log = logging.getLogger(__name__)
 MAX_TEXT = 2000  # sendMessage limit
@@ -20,11 +19,12 @@ class ZaloBot:
         if not token:
             raise SystemExit("Thiếu ZALO_BOT_TOKEN (xem .env.example)")
         self.base = f"{config.ZALO_API_BASE}/bot{token}"
-        self.http = httpx.Client(timeout=60)
+        self.http = net.client(timeout=60)
 
     def call(self, method: str, _http_timeout: float = 60, **params):
         resp = self.http.post(f"{self.base}/{method}", json=params, timeout=_http_timeout)
         data = resp.json()
+        log.debug("%s -> %s", method, str(data)[:300])
         if not data.get("ok"):
             raise ZaloError(data.get("error_code"), data.get("description"))
         return data.get("result")

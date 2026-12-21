@@ -6,6 +6,7 @@
 """
 import json
 import logging
+import os
 import re
 import sys
 import threading
@@ -217,7 +218,10 @@ class DocBot:
 
 def clean_mention(text: str) -> str:
     """In groups the bot only sees messages that @mention it; drop the leading mention."""
-    return re.sub(r"^\s*@\S+\s*", "", text or "").strip()
+    text = (text or "").strip()
+    if text.startswith("@/"):  # Zalo web can prefix commands with "@"
+        return text[1:]
+    return re.sub(r"^\s*@\S+\s*", "", text).strip()
 
 
 # ---- runners -------------------------------------------------------------
@@ -263,6 +267,9 @@ def run_poll() -> None:
             log.warning("getUpdates failed: %s; retrying in 5s", e)
             time.sleep(5)
             continue
+        if update:
+            msg = update.get("message") or {}
+            log.info("event %s chat=%s", update.get("event_name"), (msg.get("chat") or {}).get("id"))
         if update and dedupe.first_time(update):
             pool.submit(bot.handle, update)
 
@@ -335,7 +342,7 @@ def run_cli() -> None:
 
 
 if __name__ == "__main__":
-    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+    logging.basicConfig(level=os.environ.get("LOG_LEVEL", "INFO"), format="%(asctime)s %(levelname)s %(name)s: %(message)s")
     logging.getLogger("httpx").setLevel(logging.WARNING)
     mode = sys.argv[1] if len(sys.argv) > 1 else "poll"
     {"poll": run_poll, "webhook": run_webhook, "cli": run_cli}.get(mode, lambda: print(__doc__))()

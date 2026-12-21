@@ -173,3 +173,8 @@ def test_build_query_drops_question_words_and_adds_phrases():
     q = build_query("RASP là gì?")
     assert '"rasp"' in q and '"là"' not in q and '"gì"' not in q
     assert '"kênh truyền"' in build_query("bảo vệ kênh truyền thế nào")
+
+
+def test_clean_mention():
+    assert botmod.clean_mention("@/help") == "/help"
+    assert botmod.clean_mention("@DocBot trang này nói gì?") == "trang này nói gì?"

@@ -2,12 +2,11 @@
 import logging
 import os
 
-import httpx
-
 from google import genai
 from google.genai import errors, types
 
 import config
+import net
 from user_error import UserError
 from prompts import OCR_SYSTEM, SYSTEM, TRANSCRIBE, format_documents
 
@@ -15,8 +14,7 @@ log = logging.getLogger(__name__)
 if not (os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY")):
     raise SystemExit("Thiếu GEMINI_API_KEY trong .env (lấy miễn phí tại https://aistudio.google.com/apikey)")
 # Reads GEMINI_API_KEY (or GOOGLE_API_KEY). Timeout in ms, so a network problem fails instead of hanging.
-_http = httpx.Client(transport=httpx.HTTPTransport(local_address="0.0.0.0"), timeout=180) if config.FORCE_IPV4 else None
-client = genai.Client(http_options=types.HttpOptions(timeout=180_000, httpxClient=_http))
+client = genai.Client(http_options=types.HttpOptions(timeout=180_000, httpxClient=net.client(timeout=180)))
 
 
 class QuotaError(UserError):
