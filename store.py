@@ -101,10 +101,9 @@ class Store:
 
     def search(self, chat_id: str, query: str, k: int = config.TOP_K_CHUNKS) -> list[sqlite3.Row]:
         """Best-matching chunks (BM25), each with its document title."""
-        words = [w for w in re.findall(r"\w+", query.lower()) if len(w) > 1]
-        if not words:
+        fts_query = build_query(query)
+        if not fts_query:
             return []
-        fts_query = " OR ".join(f'"{w}"' for w in dict.fromkeys(words))
         with self._db() as db:
             return db.execute(
                 "SELECT c.text, c.doc_id, c.seq, d.title FROM chunks c "
@@ -131,6 +130,25 @@ class Store:
     def clear_history(self, chat_id: str) -> None:
         with self._db() as db:
             db.execute("DELETE FROM history WHERE chat_id=?", (chat_id,))
+
+
+# Question words and fillers that match almost every chunk and drown out the real keywords.
+STOPWORDS = set(
+    "là gì có không bao nhiêu như thế nào được và của cho các những một với trong khi thì này đó ở tại về "
+    "theo hay hoặc đã sẽ đang ai sao vì nên mấy cái việc người bạn mình tôi hỏi giúp ạ nhé vậy".split()
+)
+
+
+def build_query(query: str) -> str:
+    """FTS5 query: adjacent-syllable phrases ("tiêu chí") rank above single syllables.
+
+    Vietnamese words are often two syllables, so phrases match meaning better than lone syllables.
+    """
+    words = re.findall(r"\w+", query.lower())
+    singles = [w for w in words if w not in STOPWORDS and len(w) > 1] or [w for w in words if len(w) > 1]
+    phrases = [f"{a} {b}" for a, b in zip(words, words[1:])]
+    terms = dict.fromkeys(phrases + singles)
+    return " OR ".join(f'"{t}"' for t in terms)
 
 
 def chunk_text(text: str, size: int = 1500, overlap: int = 200) -> list[str]:

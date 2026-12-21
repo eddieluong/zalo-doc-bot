@@ -165,3 +165,11 @@ def test_deduper():
     d = botmod.Deduper()
     u = text_update("A", "hi", mid="m1")
     assert d.first_time(u) and not d.first_time(u)
+
+
+def test_build_query_drops_question_words_and_adds_phrases():
+    from store import build_query
+
+    q = build_query("RASP là gì?")
+    assert '"rasp"' in q and '"là"' not in q and '"gì"' not in q
+    assert '"kênh truyền"' in build_query("bảo vệ kênh truyền thế nào")
