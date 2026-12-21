@@ -32,6 +32,14 @@ CREATE TABLE IF NOT EXISTS history (
     created_at REAL NOT NULL
 );
 CREATE INDEX IF NOT EXISTS history_chat ON history(chat_id);
+CREATE TABLE IF NOT EXISTS usage (
+    ts REAL NOT NULL,
+    kind TEXT NOT NULL,          -- 'ai' (one model call) or 'zalo' (one message sent)
+    model TEXT NOT NULL DEFAULT '',
+    in_tokens INTEGER NOT NULL DEFAULT 0,
+    out_tokens INTEGER NOT NULL DEFAULT 0
+);
+CREATE INDEX IF NOT EXISTS usage_ts ON usage(kind, ts);
 """
 
 
@@ -111,6 +119,22 @@ class Store:
                 "WHERE chunks MATCH ? AND c.chat_id = ? ORDER BY bm25(chunks) LIMIT ?",
                 (fts_query, chat_id, k),
             ).fetchall()
+
+    # ---- usage counters (for /token) ----------------------------------------
+    def add_usage(self, kind: str, model: str = "", in_tokens: int = 0, out_tokens: int = 0, count: int = 1) -> None:
+        with self._db() as db:
+            db.executemany(
+                "INSERT INTO usage (ts, kind, model, in_tokens, out_tokens) VALUES (?,?,?,?,?)",
+                [(time.time(), kind, model, in_tokens, out_tokens)] + [(time.time(), kind, model, 0, 0)] * (count - 1),
+            )
+
+    def usage_since(self, kind: str, since: float) -> tuple[int, int, int]:
+        """(calls, input tokens, output tokens) since a unix timestamp."""
+        with self._db() as db:
+            row = db.execute(
+                "SELECT COUNT(*), COALESCE(SUM(in_tokens),0), COALESCE(SUM(out_tokens),0) FROM usage "
+                "WHERE kind=? AND ts>=?", (kind, since)).fetchone()
+        return tuple(row)
 
     # ---- conversation memory ---------------------------------------------
     def add_turn(self, chat_id: str, question: str, answer: str) -> None:

@@ -3,6 +3,7 @@ import logging
 
 import config
 import net
+import usage
 
 log = logging.getLogger(__name__)
 MAX_TEXT = 2000  # sendMessage limit
@@ -56,6 +57,7 @@ class ZaloBot:
     def send_text(self, chat_id: str, text: str):
         for part in split_text(text):
             self.call("sendMessage", chat_id=chat_id, text=part)
+            usage.record_zalo(1)
 
 
 def split_text(text: str, limit: int = MAX_TEXT - 50) -> list[str]:

@@ -5,6 +5,7 @@ import logging
 import anthropic
 
 import config
+import usage as usage_counter
 from prompts import OCR_SYSTEM, REFUSED, SYSTEM, TRANSCRIBE, format_documents
 
 log = logging.getLogger(__name__)
@@ -27,6 +28,7 @@ def _request(system, messages, max_tokens=8000):
         return REFUSED
     text = "".join(b.text for b in response.content if b.type == "text").strip()
     u = response.usage
+    usage_counter.record_ai(config.CLAUDE_MODEL, u.input_tokens + (u.cache_read_input_tokens or 0) + (u.cache_creation_input_tokens or 0), u.output_tokens)
     log.info("claude in=%s cache_read=%s cache_write=%s out=%s",
              u.input_tokens, u.cache_read_input_tokens, u.cache_creation_input_tokens, u.output_tokens)
     return text

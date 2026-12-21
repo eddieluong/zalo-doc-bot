@@ -7,6 +7,7 @@ from google.genai import errors, types
 
 import config
 import net
+import usage as usage_counter
 from user_error import UserError
 from prompts import OCR_SYSTEM, SYSTEM, TRANSCRIBE, format_documents
 
@@ -42,6 +43,7 @@ def _generate(system: str, contents, max_tokens: int = 8000) -> str:
         raise UserError("AI đang quá tải, bạn hỏi lại sau ít phút nhé.") from last_error
     usage = response.usage_metadata
     if usage:
+        usage_counter.record_ai(model, usage.prompt_token_count, usage.candidates_token_count)
         log.info("gemini %s in=%s cached=%s out=%s", model, usage.prompt_token_count,
                  usage.cached_content_token_count, usage.candidates_token_count)
     text = (response.text or "").strip()

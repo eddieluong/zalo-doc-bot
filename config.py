@@ -27,6 +27,11 @@ LLM_PROVIDER = os.environ.get("LLM_PROVIDER", "gemini").lower()
 # Tried in order; the next one is used when a model is overloaded or unavailable.
 GEMINI_MODELS = [m.strip() for m in os.environ.get("GEMINI_MODELS", "gemini-3.5-flash-lite,gemini-3.5-flash").split(",") if m.strip()]
 # Some home networks have a broken IPv6 route to Google: requests hang forever. Force IPv4 by default.
+# Free-tier limits copied from AI Studio, used by /token to estimate what is left (0 = unknown).
+GEMINI_RPM = int(os.environ.get("GEMINI_RPM") or 0)
+GEMINI_TPM = int(os.environ.get("GEMINI_TPM") or 0)
+GEMINI_RPD = int(os.environ.get("GEMINI_RPD") or 0)
+ZALO_MONTHLY_QUOTA = int(os.environ.get("ZALO_MONTHLY_QUOTA") or 3000)  # Zalo Bot free plan
 FORCE_IPV4 = os.environ.get("FORCE_IPV4", "1") == "1"
 CLAUDE_MODEL = os.environ.get("CLAUDE_MODEL", "claude-opus-5-5")
 CLAUDE_EFFORT = os.environ.get("CLAUDE_EFFORT", "medium")

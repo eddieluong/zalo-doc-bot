@@ -178,3 +178,19 @@ def test_build_query_drops_question_words_and_adds_phrases():
 def test_clean_mention():
     assert botmod.clean_mention("@/help") == "/help"
     assert botmod.clean_mention("@DocBot trang này nói gì?") == "trang này nói gì?"
+
+
+def test_token_report(env, monkeypatch):
+    import usage
+
+    b, sent, calls = env
+    monkeypatch.setattr(usage, "_store", b.store)
+    monkeypatch.setattr(config, "GEMINI_RPD", 1000)
+    usage.record_ai("gemini-test", 8000, 200)
+    usage.record_ai("gemini-test", 7000, 100)
+    usage.record_zalo(3)
+    b.handle(text_update("A", "/token"))
+    text = sent[-1][1]
+    assert "2 lượt gọi, 15.000 token vào, 300 token ra" in text
+    assert "còn ~998 / 1.000" in text
+    assert "bot đã gửi 3 / 3.000 tin" in text
